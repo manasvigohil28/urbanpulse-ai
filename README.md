@@ -104,9 +104,48 @@ ai-engine/      Vision, Understanding, Prediction, Optimization, Decision
   optimization/   signal timing, green waves, impact estimates
   decision/       missions, risk, rollback, digital twin
   tools/          annotate_video.py — renders the demo above
+  training/       dataset prep, fine-tuning, baseline-vs-tuned eval
 backend/        FastAPI; app/ai/ hosts the background runtime
 frontend/       React + Vite mission-control dashboard
 ```
+
+---
+
+## Training a custom detector
+
+The running system uses pretrained COCO weights. `ai-engine/training/` is the
+path from that to a model fine-tuned on this project's own footage.
+
+```bash
+cd ai-engine
+
+# 1. Sample frames and pre-label them with the pretrained model
+python -I training/prepare_dataset.py --every 20 --limit 150
+
+# 2. Correct the boxes in an annotation tool (CVAT, Roboflow, labelImg),
+#    then delete datasets/traffic/LABELS_UNREVIEWED
+
+# 3. Fine-tune
+python -I training/train.py --epochs 50 --freeze 10
+
+# 4. Measure what it bought you
+python -I training/evaluate.py --finetuned runs/detect/traffic_finetune/weights/best.pt
+```
+
+Step 1 is **model-assisted annotation**: the pretrained model drafts the boxes
+so the human corrects rather than draws. The drafts are not ground truth, and
+step 2 is not optional.
+
+`evaluate.py` scores both models on the same images under the same metric. The
+baseline predicts 80 COCO classes and the fine-tuned model predicts 4, so it
+builds a COCO-indexed copy of the validation labels and restricts scoring to
+car/motorcycle/bus/truck — otherwise the two would be compared across different
+label spaces and the result would be meaningless.
+
+While `LABELS_UNREVIEWED` exists, `evaluate.py` prints the table but refuses to
+let the numbers stand: with uncorrected drafts the baseline is graded against
+its own predictions. On a 24-image smoke run that scored it at 0.826 mAP@50,
+which is exactly the kind of number that looks plausible enough to quote.
 
 ---
 
@@ -119,8 +158,9 @@ coordination, mission generation with reasoning trees — all reaching the API.
 What does not, and is not claimed to:
 
 - **No GPU.** Every figure above is CPU-only; real-time multi-camera needs CUDA.
-- **No accuracy number.** There is no labelled ground-truth dataset, so
-  detection quality is observed, not measured. No mAP, no precision/recall.
+- **No accuracy number yet.** Detection quality is observed, not measured.
+  The training pipeline above produces one, but it needs a human-corrected
+  dataset first — so there is still no mAP figure to quote.
 - **Fuel and CO₂ are model estimates** derived from the optimizer's percentage
   improvements using standard idling assumptions — not measured savings.
 - **No hardware control.** The system recommends; it does not drive physical
@@ -130,10 +170,13 @@ What does not, and is not claimed to:
 - **Track fragmentation.** 702 IDs against a peak of 38 vehicles means
   ByteTrack re-issues IDs through occlusions — a known tuning gap.
 - **Simulate and Measure pages serve static data.** Not yet wired to the engine.
+- **The Copilot is rule-based, not an LLM.** There is no language model in
+  this project. It routes questions by keyword to lookups over live pipeline
+  state and refuses anything outside that. The page says so.
 
 ## Next
 
-1. Labelled dataset + fine-tuning, and a real precision/recall figure
+1. Annotate the dataset and run the training pipeline for a real mAP figure
 2. GPU inference for real-time throughput
 3. Graph-based dynamic rerouting (Dijkstra / A* / Yen's K-shortest paths)
 4. Operator approve/reject wired through to mission state

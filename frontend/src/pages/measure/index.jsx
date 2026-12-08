@@ -92,6 +92,9 @@ export default function Sustainability() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-heading-1 font-display font-bold text-text-primary">Sustainability Dashboard</h1>
+          <span className="inline-flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-400 text-[10px] font-mono uppercase tracking-wider">
+            Sample data - not yet wired to the AI engine
+          </span>
           <p className="text-body-m text-text-secondary mt-1">
             Real-time emissions tracking · Signal-to-carbon attribution · Compliance reporting
           </p>

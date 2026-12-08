@@ -107,16 +107,19 @@ export default function Settings() {
                 <h3 className="text-[13px] font-semibold text-text-primary mb-1">Active Model</h3>
                 <div className="flex items-center justify-between mb-4 pb-4 border-b border-white/[0.06]">
                   <div>
-                    <div className="text-[14px] font-mono font-bold text-cyan-400">UrbanPulse-v3.2-Mumbai</div>
-                    <div className="text-[11px] text-text-tertiary mt-0.5">Temporal Graph Neural Network Â· Last updated: Jul 14, 2026</div>
+                    <div className="text-[14px] font-mono font-bold text-cyan-400">YOLO11n + ByteTrack</div>
+                    <div className="text-[11px] text-text-tertiary mt-0.5">Ultralytics COCO weights · CPU inference · pretrained, not fine-tuned</div>
                   </div>
                   <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded px-2 py-1">ACTIVE</span>
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center">
                   {[
-                    { label: 'Accuracy', value: '94.2%', color: 'text-emerald-400' },
-                    { label: 'Latency',  value: '< 50ms', color: 'text-cyan-400' },
-                    { label: 'Coverage', value: '847 signals', color: 'text-primary-400' },
+                    // Measured, or honestly absent. mAP requires a labelled
+                    // dataset; see ai-engine/training/ for the pipeline that
+                    // produces one. Until then this does not get a number.
+                    { label: 'Accuracy', value: 'not measured', color: 'text-text-tertiary' },
+                    { label: 'Latency',  value: '~850ms',       color: 'text-cyan-400' },
+                    { label: 'Coverage', value: '4 junctions',  color: 'text-primary-400' },
                   ].map(m => (
                     <div key={m.label} className="bg-bg-raised rounded-lg p-3">
                       <div className={cn('text-lg font-display font-bold mono-num', m.color)}>{m.value}</div>

@@ -13,13 +13,21 @@ import LiveCityMap from '@components/maps/CityMap'
 // TRAFFIC INTELLIGENCE PAGE
 // =============================================
 
-const CORRIDOR_DATA = [
-  { name: 'WEH N-Bound',   current: 18, baseline: 8,  savedMin: 3.2 },
-  { name: 'Bandra-Worli',  current: 12, baseline: 5,  savedMin: 2.1 },
-  { name: 'Eastern Frwy',  current: 6,  baseline: 4,  savedMin: 0.8 },
-  { name: 'LBS Marg',      current: 9,  baseline: 6,  savedMin: 1.5 },
-  { name: 'NH-48',         current: 22, baseline: 10, savedMin: 4.8 },
-]
+/**
+ * Per-junction forecast chart.
+ * `risk` is the Prediction Engine's 15-minute congestion probability.
+ * `confidence` is how sure the model is about that number — plotting both
+ * keeps a high-risk / low-confidence call visibly distinct from a certain one.
+ */
+function buildCorridors(predictions) {
+  return predictions.map((p) => ({
+    name: (p.affected_intersections?.[0] || p.zone || 'Junction')
+      .replace(' Junction', '')
+      .replace(' Crossroad', ''),
+    risk: Math.round((p.congestion_risk || 0) * 100),
+    confidence: Math.round((p.confidence || 0) * 100),
+  }))
+}
 
 function PageHeader() {
   return (
@@ -44,12 +52,14 @@ function PageHeader() {
 export default function TrafficIntelligence() {
   const {
     predictions,
+    networkStats,
     trafficVolume,
     intersections,
     losDistribution,
     loading,
     error,
   } = usePredictData()
+  const corridors = buildCorridors(predictions)
 
   if (loading) {
     return (
@@ -74,10 +84,10 @@ export default function TrafficIntelligence() {
       {/* Summary KPI row */}
       <div className="grid grid-cols-4 gap-4 mb-6">
         {[
-          { label: 'Network Avg Speed', value: '28.4 km/h', delta: '+3.1', positive: true, color: 'text-emerald-400' },
-          { label: 'Congestion Index',  value: '34.2%',     delta: '-8.3%', positive: true, color: 'text-primary-400' },
-          { label: 'Total Delay',       value: '4,218 min', delta: '+12%',  positive: false, color: 'text-amber-400' },
-          { label: 'LOS F Zones',       value: '29',        delta: '-2',    positive: true, color: 'text-red-400' },
+          { label: 'Junctions Forecast', value: String(networkStats.junctions), delta: 'live', positive: true, color: 'text-emerald-400' },
+          { label: 'Congestion Index',   value: `${networkStats.congestionIndex.toFixed(1)}%`, delta: 'live', positive: networkStats.congestionIndex < 50, color: 'text-primary-400' },
+          { label: 'Forecast Confidence', value: `${networkStats.confidence.toFixed(0)}%`, delta: '15 min horizon', positive: networkStats.confidence > 50, color: 'text-amber-400' },
+          { label: 'LOS F Junctions',    value: String(networkStats.losFZones), delta: 'live', positive: networkStats.losFZones === 0, color: 'text-red-400' },
         ].map((kpi, i) => (
           <motion.div
             key={i}
@@ -89,7 +99,7 @@ export default function TrafficIntelligence() {
             <div className="text-[11px] text-text-tertiary uppercase tracking-wider mb-2">{kpi.label}</div>
             <div className={`text-2xl font-display font-bold mono-num ${kpi.color}`}>{kpi.value}</div>
             <div className={`text-[11px] font-mono mt-1 ${kpi.positive ? 'text-emerald-400' : 'text-red-400'}`}>
-              {kpi.delta} vs yesterday
+              {kpi.delta}
             </div>
           </motion.div>
         ))}
@@ -104,14 +114,14 @@ export default function TrafficIntelligence() {
         <div className="col-span-12 lg:col-span-5 space-y-4">
           {/* Corridor delay chart */}
           <div className="bg-bg-elevated border border-white/[0.08] rounded-xl p-4 h-[200px]">
-            <div className="text-[13px] font-semibold text-text-primary mb-3">Corridor Delay — Current vs Baseline</div>
+            <div className="text-[13px] font-semibold text-text-primary mb-3">15-Min Congestion Risk by Junction</div>
             <ResponsiveContainer width="100%" height="75%">
-              <BarChart data={CORRIDOR_DATA} layout="vertical" margin={{ left: 0, right: 12, top: 0, bottom: 0 }}>
+              <BarChart data={corridors} layout="vertical" margin={{ left: 0, right: 12, top: 0, bottom: 0 }}>
                 <XAxis type="number" tick={{ fill: '#545880', fontSize: 9, fontFamily: 'IBM Plex Mono' }} axisLine={false} tickLine={false} />
                 <YAxis dataKey="name" type="category" tick={{ fill: '#8B91B5', fontSize: 9, fontFamily: 'IBM Plex Mono' }} axisLine={false} tickLine={false} width={80} />
                 <Tooltip contentStyle={{ background: '#1C2030', border: '1px solid rgba(255,255,255,0.10)', borderRadius: 8, fontSize: 10, fontFamily: 'IBM Plex Mono', color: '#F0F2FF' }} />
-                <Bar dataKey="baseline" fill="#2A2D3E" radius={[0,3,3,0]} name="Baseline (min)" />
-                <Bar dataKey="current"  fill="#F97316" radius={[0,3,3,0]} fillOpacity={0.8} name="Current (min)" />
+                <Bar dataKey="confidence" fill="#2A2D3E" radius={[0,3,3,0]} name="Confidence %" />
+                <Bar dataKey="risk" fill="#F97316" radius={[0,3,3,0]} fillOpacity={0.85} name="Congestion risk %" />
               </BarChart>
             </ResponsiveContainer>
           </div>

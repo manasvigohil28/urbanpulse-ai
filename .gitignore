@@ -27,3 +27,9 @@ ai-engine/datasets/videos/
 
 # Rendered demo videos (large; keep a short GIF in docs/ instead)
 ai-engine/outputs/*.mp4
+
+# Training artifacts (weights + per-run plots; regenerate with training/train.py)
+ai-engine/runs/
+# Generated dataset images/labels. The scripts that build it ARE tracked;
+# a few hundred JPEGs are not worth versioning.
+ai-engine/datasets/traffic/

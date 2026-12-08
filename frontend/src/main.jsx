@@ -9,7 +9,13 @@ import { AIProvider } from './providers/AIProvider'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      refetchOnWindowFocus: false, // Prevents aggressive refetching when switching tabs
+      // Don't fire an extra burst of requests the moment the window regains focus.
+      refetchOnWindowFocus: false,
+      // ...but DO keep the polling intervals running while the window is in the
+      // background. Without this, React Query pauses every refetchInterval as soon
+      // as the window loses focus, so the whole dashboard silently freezes on the
+      // last frame it saw and keeps presenting it as live.
+      refetchIntervalInBackground: true,
     },
   },
 })

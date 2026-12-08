@@ -1,9 +1,18 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAIContext } from '../../../providers/AIProvider';
 import { Activity, Server, Clock, Camera } from 'lucide-react';
 
 export const StatusBar = () => {
-  const { systemHealth, isOffline, isAiRunning, lastUpdate } = useAIContext();
+  const { systemHealth, isOffline, isAiRunning, dataUpdatedAt } = useAIContext();
+
+  // Re-render once a second so the staleness counter actually counts. Without
+  // this it only moved when the context changed, so a stalled feed showed a
+  // frozen "0s ago" and looked perfectly live.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const getStatusColor = () => {
     if (isOffline) return 'text-red-500';
@@ -17,9 +26,14 @@ export const StatusBar = () => {
     return 'AI Paused/Initializing';
   };
 
-  const timeAgo = lastUpdate 
-    ? Math.round((new Date() - lastUpdate) / 1000) 
-    : 0;
+  const timeAgo = dataUpdatedAt
+    ? Math.max(0, Math.round((Date.now() - dataUpdatedAt) / 1000))
+    : null;
+
+  // The health poll runs every 2s, so anything past ~6s means we are showing a
+  // snapshot, not a live feed. Say so rather than printing a stale number in the
+  // same colour as a fresh one.
+  const isStale = timeAgo != null && timeAgo > 6;
 
   return (
     <div className="h-8 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 text-xs font-mono text-slate-400 z-50 fixed top-0 w-full">
@@ -59,8 +73,10 @@ export const StatusBar = () => {
       </div>
 
       <div className="flex items-center space-x-4">
-        {lastUpdate && (
-          <span>Updated {timeAgo}s ago</span>
+        {timeAgo != null && (
+          <span className={isStale ? 'text-amber-400 font-semibold' : undefined}>
+            {isStale ? `STALE - no update for ${timeAgo}s` : `Updated ${timeAgo}s ago`}
+          </span>
         )}
         <span>v{systemHealth?.version || '0.1.0'}</span>
       </div>

@@ -3,6 +3,34 @@ import { useMission } from '../../hooks/useMission';
 import { Skeleton } from '../../components/common/Skeleton';
 import { ShieldAlert, CheckCircle, Clock, GitBranch, ArrowRight, CornerDownRight, Activity } from 'lucide-react';
 
+/**
+ * The engine emits mission_brief as markdown. Split it into the parts the
+ * page renders separately, so the raw "### ... **Primary Cause**: ..." text
+ * never reaches the screen.
+ */
+function parseBrief(brief) {
+  const lines = String(brief || '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const out = { cause: '', actions: [], results: [] }
+  let section = null
+
+  for (const line of lines) {
+    const clean = line.replace(/^#+\s*/, '').replace(/\*\*/g, '')
+    if (/^Primary Cause\s*:/i.test(clean)) {
+      out.cause = clean.split(':').slice(1).join(':').trim()
+      section = null
+    } else if (/^Recommended Actions/i.test(clean)) {
+      section = 'actions'
+    } else if (/^Expected Results/i.test(clean)) {
+      section = 'results'
+    } else if (clean.startsWith('- ')) {
+      const item = clean.slice(2).trim()
+      if (section === 'actions') out.actions.push(item)
+      else if (section === 'results') out.results.push(item)
+    }
+  }
+  return out
+}
+
 export default function DecisionCenter() {
   const { data, isLoading, isError } = useMission();
 
@@ -20,6 +48,7 @@ export default function DecisionCenter() {
   }
 
   const mission = data?.active_mission;
+  const brief = parseBrief(mission?.mission_brief);
 
   if (!mission) {
     return (
@@ -47,7 +76,31 @@ export default function DecisionCenter() {
               {mission.approval_status || 'AUTO'}
             </span>
           </div>
-          <p className="text-slate-400 text-lg">Reason: {mission.mission_brief}</p>
+          <p className="text-slate-300 text-lg">{brief.cause || 'Mission active'}</p>
+
+          {brief.results.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {brief.results.map((r) => (
+                <span
+                  key={r}
+                  className="px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-mono"
+                >
+                  {r}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {brief.actions.length > 0 && (
+            <ul className="mt-4 space-y-1.5">
+              {brief.actions.map((a) => (
+                <li key={a} className="flex gap-2 text-sm text-slate-400">
+                  <span className="text-cyan-500/70 mt-0.5">&#9656;</span>
+                  <span>{a}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="text-right">
           <div className="text-xs text-slate-500 uppercase tracking-widest mb-1">Mission State</div>

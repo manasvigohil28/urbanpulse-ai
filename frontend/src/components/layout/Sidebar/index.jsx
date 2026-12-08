@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@utils'
 import { useApp } from '@context/AppContext'
 import { NAV_ITEMS, NAV_BOTTOM_ITEMS } from '@config/routes'
+import { useDashboard } from '../../../hooks/useDashboard'
+import { useAIContext } from '../../../providers/AIProvider'
 
 // =============================================
 // SIDEBAR — Mission Control Navigation
@@ -129,6 +131,15 @@ function SidebarDivider() {
 }
 
 function MissionStatusPanel({ expanded }) {
+  const { data: dash } = useDashboard()
+  const { systemHealth } = useAIContext()
+
+  const running = systemHealth?.ai_engine === 'RUNNING'
+  const health = dash?.city_health?.score ?? null
+  const emergencyActive = (dash?.alerts || []).some(
+    (a) => String(a.type).toLowerCase() === 'emergency'
+  )
+
   if (!expanded) return null;
   return (
     <motion.div
@@ -144,24 +155,41 @@ function MissionStatusPanel({ expanded }) {
       <div className="flex justify-between items-center group cursor-default">
         <span className="text-[11px] text-text-secondary font-mono uppercase tracking-wider group-hover:text-text-primary transition-colors">AI Status</span>
         <div className="flex items-center gap-1.5">
-          <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse-slow shadow-glow-cyan" />
-          <span className="text-[11px] font-mono text-cyan-400 tracking-wider">ONLINE</span>
+          <div className={cn(
+            'w-1.5 h-1.5 rounded-full animate-pulse-slow',
+            running ? 'bg-cyan-400 shadow-glow-cyan' : 'bg-amber-400'
+          )} />
+          <span className={cn('text-[11px] font-mono tracking-wider',
+            running ? 'text-cyan-400' : 'text-amber-400')}>
+            {systemHealth?.ai_engine || 'OFFLINE'}
+          </span>
         </div>
       </div>
       
       <div className="flex justify-between items-center group cursor-default">
         <span className="text-[11px] text-text-secondary font-mono uppercase tracking-wider group-hover:text-text-primary transition-colors">Health</span>
-        <span className="text-[11px] font-mono text-emerald-400">98.4%</span>
+        <span className={cn('text-[11px] font-mono',
+          health == null ? 'text-text-tertiary'
+            : health >= 80 ? 'text-emerald-400'
+            : health >= 60 ? 'text-amber-400'
+            : 'text-red-400')}>
+          {health != null ? `${health}%` : '--'}
+        </span>
       </div>
       
       <div className="flex justify-between items-center group cursor-default">
         <span className="text-[11px] text-text-secondary font-mono uppercase tracking-wider group-hover:text-text-primary transition-colors">Mission</span>
-        <span className="text-[11px] font-mono text-text-primary tracking-wide">Morning Peak</span>
+        <span className="text-[11px] font-mono text-text-primary tracking-wide">
+          {dash?.mission_status || 'Standby'}
+        </span>
       </div>
       
       <div className="flex justify-between items-center group cursor-default">
         <span className="text-[11px] text-text-secondary font-mono uppercase tracking-wider group-hover:text-text-primary transition-colors">Emergency</span>
-        <span className="text-[11px] font-mono text-text-tertiary">0 Active</span>
+        <span className={cn('text-[11px] font-mono',
+          emergencyActive ? 'text-red-400' : 'text-text-tertiary')}>
+          {emergencyActive ? '1 Active' : '0 Active'}
+        </span>
       </div>
     </motion.div>
   )

@@ -1,11 +1,15 @@
 import { motion } from 'framer-motion'
-import { BrainCircuit, Target, ShieldAlert, ArrowRight } from 'lucide-react'
-import { OperationalPanel } from '@components/dashboard/OperationalPanel'
-import { Card, CardHeader, CardBody } from '@components/common/Card'
-import { Button } from '@components/common/Button'
+import { Info } from 'lucide-react'
+import AICopilotPanel from '@components/copilot/ChatPanel'
 
 // =============================================
 // PAGE: /copilot — Operational Assistant
+//
+// This page previously rendered a hardcoded mission brief: an invented
+// incident at "University Circle" caused by "Unplanned Metro Construction",
+// with a 92.4% confidence figure and a "+23% Flow" improvement -- none of it
+// from the backend, none of it true. It now renders the real chat panel,
+// which queries live pipeline state.
 // =============================================
 
 export default function Copilot() {
@@ -13,91 +17,36 @@ export default function Copilot() {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="flex flex-col h-full p-4 md:p-8 max-w-[1200px] mx-auto bg-bg-base"
+      className="flex flex-col h-full p-4 md:p-8 max-w-[1100px] mx-auto bg-bg-base"
     >
       {/* Header */}
-      <div className="flex flex-col gap-1 mb-8 pb-4 border-b border-border-default/50">
+      <div className="flex flex-col gap-1 mb-4 pb-4 border-b border-border-default/50">
         <div className="flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse-slow shadow-glow-cyan" />
-          <span className="text-[10px] font-mono text-cyan-400 tracking-[0.2em] uppercase">OPERATIONAL ASSISTANT</span>
+          <span className="text-[10px] font-mono text-cyan-400 tracking-[0.2em] uppercase">
+            Operational Assistant
+          </span>
         </div>
-        <h1 className="text-2xl font-medium text-text-primary mt-1 tracking-wide">Mission Briefing</h1>
+        <h1 className="text-2xl font-medium text-text-primary mt-1 tracking-wide">
+          Ask the Pipeline
+        </h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        {/* Left: Mission Briefs (The new AI) */}
-        <div className="flex flex-col gap-6">
-          <div className="text-[10px] font-mono text-text-tertiary tracking-widest uppercase mb-[-12px]">
-            Active Intelligence Reports
-          </div>
-          
-          <Card className="border-purple-500/20 shadow-glow-purple bg-purple-900/10">
-            <CardHeader 
-              title="MISSION BRIEF: J14 CONGESTION" 
-              icon={BrainCircuit}
-              action={<span className="text-[9px] font-mono text-purple-400 border border-purple-400/30 px-1.5 py-0.5 rounded">NEW</span>}
-            />
-            <CardBody className="flex flex-col gap-4">
-              <div className="text-sm text-text-primary leading-relaxed font-light">
-                AI detected abnormal flow reduction near University Circle leading to cascading delays on adjacent corridors.
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1 p-3 bg-bg-base/50 rounded border border-white/[0.03]">
-                  <span className="text-[9px] font-mono text-text-tertiary uppercase tracking-wider">Primary Cause</span>
-                  <span className="text-xs text-text-secondary">Unplanned Metro Construction</span>
-                </div>
-                <div className="flex flex-col gap-1 p-3 bg-bg-base/50 rounded border border-white/[0.03]">
-                  <span className="text-[9px] font-mono text-text-tertiary uppercase tracking-wider">AI Confidence</span>
-                  <span className="text-xs font-mono text-emerald-400">92.4%</span>
-                </div>
-              </div>
+      {/* What this is, stated plainly rather than implied. */}
+      <div className="flex items-start gap-2.5 mb-6 px-3.5 py-2.5 rounded-lg
+                      bg-amber-500/[0.07] border border-amber-500/20">
+        <Info size={14} className="text-amber-400 mt-0.5 shrink-0" />
+        <p className="text-[11px] leading-relaxed text-amber-200/80">
+          <span className="font-semibold text-amber-300">Rule-based assistant, not a language model.</span>{' '}
+          This answers by looking up live values from the running AI pipeline — vehicle counts,
+          speeds, queues, incidents, signal recommendations. It does not generate text and has no
+          general knowledge. Questions outside what the pipeline measures get an honest refusal
+          rather than a guess.
+        </p>
+      </div>
 
-              <div className="mt-2 p-4 bg-cyan-900/10 border border-cyan-500/20 rounded flex flex-col gap-3">
-                <div className="text-[9px] font-mono text-cyan-400 uppercase tracking-widest flex items-center gap-2">
-                  <Target size={12} /> Recommended Action
-                </div>
-                <div className="text-sm text-text-primary">Increase Signal B Phase by 17 seconds</div>
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-mono text-emerald-400">Expected Improvement: +23% Flow</div>
-                  <Button variant="primary" size="sm" iconRight={<ArrowRight size={12} />}>
-                    Run Simulation
-                  </Button>
-                </div>
-              </div>
-            </CardBody>
-          </Card>
-
-          <Card className="opacity-70 hover:opacity-100 transition-opacity">
-            <CardHeader title="MISSION BRIEF: WEATHER ANOMALY" icon={ShieldAlert} />
-            <CardBody>
-              <div className="text-sm text-text-secondary leading-relaxed font-light mb-3">
-                Incoming heavy rain predicted in South Zone within 45 minutes. Surface friction expected to drop by 18%.
-              </div>
-              <Button variant="outline" size="xs">Acknowledge</Button>
-            </CardBody>
-          </Card>
-        </div>
-
-        {/* Right: Operational Panels / Directives */}
-        <div className="flex flex-col gap-6">
-          <div className="text-[10px] font-mono text-text-tertiary tracking-widest uppercase mb-[-12px]">
-            Pending Directives
-          </div>
-          
-          <OperationalPanel 
-            title="SYSTEM DIRECTIVE #402"
-            actionName="Deploy Alternate Route Signs"
-            actionValue="South Corridor"
-            impacts={[
-              { label: "Congestion", value: -12, unit: "%" },
-              { label: "Travel Time", value: -4, unit: "m" },
-              { label: "Compliance", value: 85, unit: "%" }
-            ]}
-          />
-        </div>
-
+      <div className="flex-1 min-h-[460px]">
+        <AICopilotPanel compact={false} />
       </div>
     </motion.div>
   )

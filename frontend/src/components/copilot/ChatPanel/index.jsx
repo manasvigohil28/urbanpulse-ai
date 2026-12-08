@@ -101,10 +101,12 @@ export default function AICopilotPanel({ compact = true }) {
     loadHistory()
   }, [])
 
+  // Only questions the backend can actually answer, from junctions that exist.
   const SUGGESTED_QUERIES = [
-    "What's causing congestion on WEH?",
-    'Predict Marine Drive traffic for tonight',
-    'Show worst intersections right now',
+    'Which junction is most congested?',
+    'What are the queue lengths?',
+    'Any incidents right now?',
+    'Current signal timings',
   ]
 
 
@@ -118,7 +120,7 @@ export default function AICopilotPanel({ compact = true }) {
           </div>
           <div>
             <div className="text-[12px] font-semibold text-text-primary">AI Copilot</div>
-            <div className="text-[9px] font-mono text-cyan-400">ONLINE Â· 94.2% confidence</div>
+            <div className="text-[9px] font-mono text-cyan-400">RULE-BASED · LIVE PIPELINE</div>
           </div>
         </div>
         <div className="flex items-center gap-1">

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import AppLayout from '@components/layout/AppLayout'
 import { PageLoader } from '@components/common/Loader'
+import ErrorBoundary from '@components/common/ErrorBoundary'
 import { ROUTES } from '@config/routes'
 
 // =============================================
@@ -27,20 +28,20 @@ export default function AppRouter() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route path={ROUTES.OVERVIEW}  element={<Suspense fallback={<PageLoader />}><Overview /></Suspense>} />
-        <Route path={ROUTES.OBSERVE}   element={<Suspense fallback={<PageLoader />}><Observe /></Suspense>} />
-        <Route path={ROUTES.PREDICT}   element={<Suspense fallback={<PageLoader />}><Predict /></Suspense>} />
-        <Route path={ROUTES.OPTIMIZE}  element={<Suspense fallback={<PageLoader />}><Optimize /></Suspense>} />
-        <Route path={ROUTES.SIMULATE}  element={<Suspense fallback={<PageLoader />}><Simulate /></Suspense>} />
-        <Route path={ROUTES.DECISION}  element={<Suspense fallback={<PageLoader />}><Decision /></Suspense>} />
-        <Route path={ROUTES.HEALTH}    element={<Suspense fallback={<PageLoader />}><Health /></Suspense>} />
-        <Route path={ROUTES.RUNTIME}   element={<Suspense fallback={<PageLoader />}><Runtime /></Suspense>} />
-        <Route path={ROUTES.MEASURE}   element={<Suspense fallback={<PageLoader />}><Measure /></Suspense>} />
-        <Route path={ROUTES.REPORTS}   element={<Suspense fallback={<PageLoader />}><Reports /></Suspense>} />
-        <Route path={ROUTES.COPILOT}   element={<Suspense fallback={<PageLoader />}><Copilot /></Suspense>} />
-        <Route path={ROUTES.SETTINGS}  element={<Suspense fallback={<PageLoader />}><Settings /></Suspense>} />
+        <Route path={ROUTES.OVERVIEW}  element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Overview /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.OBSERVE}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Observe /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.PREDICT}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Predict /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.OPTIMIZE}  element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Optimize /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.SIMULATE}  element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Simulate /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.DECISION}  element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Decision /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.HEALTH}    element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Health /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.RUNTIME}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Runtime /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.MEASURE}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Measure /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.REPORTS}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Reports /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.COPILOT}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Copilot /></Suspense></ErrorBoundary>} />
+        <Route path={ROUTES.SETTINGS}  element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Settings /></Suspense></ErrorBoundary>} />
       </Route>
-      <Route path={ROUTES.NOT_FOUND}   element={<Suspense fallback={<PageLoader />}><NotFound /></Suspense>} />
+      <Route path={ROUTES.NOT_FOUND}   element={<ErrorBoundary><Suspense fallback={<PageLoader />}><NotFound /></Suspense></ErrorBoundary>} />
     </Routes>
   )
 }

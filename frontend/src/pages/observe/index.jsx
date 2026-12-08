@@ -63,11 +63,25 @@ function CameraGrid({ cameras, columns }) {
                     {/* Moving vehicle simulation lines */}
                     <div className="absolute inset-x-0 top-1/3 h-px bg-white/5" />
                     <div className="absolute inset-x-0 top-2/3 h-px bg-white/5" />
-                    <div className="absolute inset-0 flex items-end justify-start pb-4 pl-4 gap-1">
-                      {/* Vehicle count bars */}
-                      {[4,7,3,6,5,8,4,7,3,5].map((h,j) => (
-                        <div key={j} className="flex-1 bg-primary-500/30 rounded-sm" style={{ height: `${h*5}%` }} />
-                      ))}
+                    <div className="absolute inset-0 flex items-end justify-start pb-4 pl-4 pr-4 gap-1">
+                      {/* Occupancy bars scaled by this camera's live lane density */}
+                      {Array.from({ length: 10 }).map((_, j) => {
+                        const base = (cam.density || 0) * 100
+                        const wobble = ((cam.vehicleCount || 0) * (j + 3)) % 22
+                        const h = Math.max(6, Math.min(96, base - 11 + wobble))
+                        return (
+                          <div
+                            key={j}
+                            className={cn(
+                              'flex-1 rounded-sm',
+                              cam.density > 0.75 ? 'bg-red-500/40'
+                                : cam.density > 0.45 ? 'bg-amber-500/40'
+                                : 'bg-primary-500/30'
+                            )}
+                            style={{ height: `${h}%` }}
+                          />
+                        )
+                      })}
                     </div>
                   </div>
                 </div>
@@ -81,8 +95,19 @@ function CameraGrid({ cameras, columns }) {
                 )}
 
                 {/* Vehicle count */}
-                <div className="absolute top-2 left-2 bg-black/60 rounded px-1.5 py-0.5">
-                  <span className="text-[10px] font-mono text-white">{cam.vehicleCount} veh/min</span>
+                <div className="absolute top-2 left-2 flex flex-col gap-1">
+                  <span className="bg-black/60 rounded px-1.5 py-0.5 text-[10px] font-mono text-white">
+                    {cam.vehicleCount} veh
+                  </span>
+                  <span className="bg-black/60 rounded px-1.5 py-0.5 text-[10px] font-mono text-cyan-300">
+                    {cam.speedKmh.toFixed(1)} km/h
+                  </span>
+                  <span className="bg-black/60 rounded px-1.5 py-0.5 text-[10px] font-mono text-amber-300">
+                    Q {cam.queueMeters.toFixed(0)}m
+                  </span>
+                  <span className="bg-black/60 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-secondary">
+                    {(cam.density * 100).toFixed(0)}% dens
+                  </span>
                 </div>
 
                 {/* Anomaly badge */}
@@ -90,7 +115,7 @@ function CameraGrid({ cameras, columns }) {
                   <div className="absolute bottom-0 left-0 right-0 bg-amber-500/80 py-1 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <AlertTriangle size={10} className="text-white" />
-                      <span className="text-[9px] font-mono font-bold text-white uppercase">Anomaly Detected</span>
+                      <span className="text-[9px] font-mono font-bold text-white uppercase">{cam.anomalyType || 'Anomaly Detected'}</span>
                     </div>
                   </div>
                 )}

@@ -1,0 +1,71 @@
+intersections:
+
+  - name: "SG Highway Junction"
+    source_type: "file"
+    source_path: "datasets/videos/sg_highway.mp4"
+
+    # Camera / geometry
+    lane_count: 4
+    stop_line_y: 380
+    pixel_to_meter: 0.05
+    camera_angle: 45
+
+    # Road metadata (used by Prediction + Optimization in Phase 4)
+    road_type: "arterial"
+    speed_limit_kmh: 60
+    lane_width_m: 3.5
+    traffic_direction: "bidirectional"
+    dominant_direction: "north-south"
+    zone_type: "commercial"
+    signal_cycle_s: 90
+
+  - name: "Iskcon Crossroad"
+    source_type: "file"
+    source_path: "datasets/videos/iskcon.mp4"
+
+    lane_count: 3
+    stop_line_y: 350
+    pixel_to_meter: 0.05
+    camera_angle: 30
+
+    road_type: "arterial"
+    speed_limit_kmh: 50
+    lane_width_m: 3.5
+    traffic_direction: "bidirectional"
+    dominant_direction: "north-south"
+    zone_type: "commercial"
+    signal_cycle_s: 75
+
+  - name: "Nehru Bridge"
+    source_type: "file"
+    source_path: "datasets/videos/nehru_bridge.mp4"
+
+    lane_count: 2
+    stop_line_y: 300
+    pixel_to_meter: 0.04
+    camera_angle: 60
+
+    road_type: "collector"
+    speed_limit_kmh: 40
+    lane_width_m: 3.0
+    traffic_direction: "unidirectional"
+    dominant_direction: "east-west"
+    zone_type: "mixed"
+    signal_cycle_s: 60
+
+  - name: "Helmet Circle"
+    source_type: "webcam"
+    source_path: "0"
+
+    lane_count: 4
+    stop_line_y: 360
+    pixel_to_meter: 0.05
+    camera_angle: 45
+
+    road_type: "arterial"
+    speed_limit_kmh: 60
+    lane_width_m: 3.5
+    traffic_direction: "bidirectional"
+    dominant_direction: "north-south"
+    zone_type: "commercial"
+    signal_cycle_s: 90

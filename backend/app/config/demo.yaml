@@ -1,0 +1,11 @@
+environment: demo
+ai:
+  vision:
+    model: "yolov10n.pt"
+    device: "cpu"
+    confidence_threshold: 0.3
+  scheduler:
+    interval_seconds: 0.5
+  cache:
+    live_ttl: 2
+    historical_size: 50

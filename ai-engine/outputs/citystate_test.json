@@ -1,0 +1,125 @@
+{
+  "timestamp": "2026-07-18T12:01:25.536937+00:00",
+  "city_health_score": 28.5,
+  "total_vehicles": 49,
+  "average_city_speed_kmh": 9.2,
+  "critical_intersections": [
+    "SG Highway Junction",
+    "Iskcon Crossroad",
+    "Nehru Bridge"
+  ],
+  "intersections": [
+    {
+      "name": "SG Highway Junction",
+      "observation": {
+        "intersection": "SG Highway Junction",
+        "timestamp": "2026-07-18T12:01:25.418430+00:00",
+        "vehicle_count": 19,
+        "cars": 9,
+        "bikes": 4,
+        "buses": 3,
+        "trucks": 3,
+        "average_speed": 12.7,
+        "queue_length": 2,
+        "lane_density": 59.4,
+        "los": "E",
+        "incidents": [
+          "Heavy Congestion"
+        ],
+        "confidence": 0.79,
+        "processing_time": "4ms"
+      }
+    },
+    {
+      "name": "Iskcon Crossroad",
+      "observation": {
+        "intersection": "Iskcon Crossroad",
+        "timestamp": "2026-07-18T12:01:25.424892+00:00",
+        "vehicle_count": 17,
+        "cars": 9,
+        "bikes": 4,
+        "buses": 3,
+        "trucks": 1,
+        "average_speed": 14.0,
+        "queue_length": 0,
+        "lane_density": 70.8,
+        "los": "E",
+        "incidents": [
+          "Heavy Congestion"
+        ],
+        "confidence": 0.79,
+        "processing_time": "2ms"
+      }
+    },
+    {
+      "name": "Nehru Bridge",
+      "observation": {
+        "intersection": "Nehru Bridge",
+        "timestamp": "2026-07-18T12:01:25.431004+00:00",
+        "vehicle_count": 13,
+        "cars": 6,
+        "bikes": 3,
+        "buses": 2,
+        "trucks": 2,
+        "average_speed": 10.3,
+        "queue_length": 2,
+        "lane_density": 81.2,
+        "los": "E",
+        "incidents": [
+          "Heavy Congestion"
+        ],
+        "confidence": 0.79,
+        "processing_time": "2ms"
+      }
+    },
+    {
+      "name": "Helmet Circle",
+      "observation": {
+        "intersection": "Helmet Circle",
+        "timestamp": "2026-07-18T12:01:25.536867+00:00",
+        "vehicle_count": 0,
+        "cars": 0,
+        "bikes": 0,
+        "buses": 0,
+        "trucks": 0,
+        "average_speed": 0.0,
+        "queue_length": 0,
+        "lane_density": 0.0,
+        "los": "B",
+        "incidents": [],
+        "confidence": 0.8,
+        "processing_time": "113ms"
+      }
+    }
+  ],
+  "processing_stats": {
+    "SG Highway Junction": {
+      "inference_time_ms": 0.1,
+      "tracking_time_ms": 3.8,
+      "understanding_time_ms": 0.2,
+      "total_time_ms": 4.1,
+      "fps": 242.9
+    },
+    "Iskcon Crossroad": {
+      "inference_time_ms": 0.0,
+      "tracking_time_ms": 2.0,
+      "understanding_time_ms": 0.2,
+      "total_time_ms": 2.2,
+      "fps": 445.9
+    },
+    "Nehru Bridge": {
+      "inference_time_ms": 0.0,
+      "tracking_time_ms": 1.8,
+      "understanding_time_ms": 0.5,
+      "total_time_ms": 2.3,
+      "fps": 432.8
+    },
+    "Helmet Circle": {
+      "inference_time_ms": 112.6,
+      "tracking_time_ms": 0.0,
+      "understanding_time_ms": 0.1,
+      "total_time_ms": 112.7,
+      "fps": 8.9
+    }
+  }
+}

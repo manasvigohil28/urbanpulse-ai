@@ -1,0 +1,11 @@
+environment: production
+ai:
+  vision:
+    model: "yolov10m.pt"
+    device: "cuda"
+    confidence_threshold: 0.4
+  scheduler:
+    interval_seconds: 0.1
+  cache:
+    live_ttl: 1
+    historical_size: 100

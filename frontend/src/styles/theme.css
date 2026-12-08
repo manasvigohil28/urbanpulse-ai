@@ -1,0 +1,57 @@
+/* =============================================
+   theme.css — Design token CSS variables
+   All colour, typography, and spacing tokens
+   ============================================= */
+
+:root {
+  /* Brand */
+  --color-primary:     #0072F5;
+  --color-primary-400: #2C91FF;
+  --color-primary-600: #0059CC;
+
+  --color-secondary:   #06B6D4;
+  --color-accent:      #8B5CF6;
+  --color-emission:    #F97316;
+
+  /* Backgrounds */
+  --bg-base:     #080A12;
+  --bg-subtle:   #0C0E1A;
+  --bg-elevated: #10131F;
+  --bg-raised:   #161926;
+  --bg-overlay:  #1C2030;
+
+  /* Text */
+  --text-primary:   #F0F2FF;
+  --text-secondary: #8B91B5;
+  --text-tertiary:  #545880;
+
+  /* Borders */
+  --border-muted:    rgba(255, 255, 255, 0.06);
+  --border-default:  rgba(255, 255, 255, 0.10);
+  --border-emphasis: rgba(255, 255, 255, 0.18);
+
+  /* LOS Colors */
+  --los-a: #10B981;
+  --los-b: #34D399;
+  --los-c: #FBBF24;
+  --los-d: #F97316;
+  --los-e: #EF4444;
+  --los-f: #7F1D1D;
+
+  /* Typography */
+  --font-sans:    'Inter', system-ui, sans-serif;
+  --font-display: 'Syne', 'Inter', sans-serif;
+  --font-mono:    'IBM Plex Mono', 'Fira Code', monospace;
+
+  /* Shadows */
+  --shadow-el1: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-el2: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-el3: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-el4: 0 16px 48px rgba(0, 0, 0, 0.7);
+
+  --shadow-glow-blue:  0 0 20px rgba(0, 114, 245, 0.35);
+  --shadow-glow-cyan:  0 0 20px rgba(6, 182, 212, 0.35);
+  --shadow-glow-green: 0 0 20px rgba(16, 185, 129, 0.35);
+  --shadow-glow-red:   0 0 20px rgba(239, 68, 68, 0.35);
+  --shadow-glow-amber: 0 0 20px rgba(245, 158, 11, 0.35);
+}

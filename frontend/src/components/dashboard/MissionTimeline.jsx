@@ -1,39 +1,51 @@
-import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Video, Activity, BrainCircuit, Zap, ArrowDown, Leaf } from 'lucide-react'
 import { cn } from '@utils'
+import { useMission } from '../../hooks/useMission'
 
 // =============================================
-// MISSION TIMELINE — Visual story of AI actions
+// MISSION TIMELINE — chronological events from the live CityMission
 // =============================================
 
-const STORY_EVENTS = [
-  { id: 1, time: '09:30', text: 'Camera 7 detected congestion.', icon: Video, color: 'text-amber-400' },
-  { id: 2, time: '09:31', text: 'AI estimated queue length.', icon: Activity, color: 'text-cyan-400' },
-  { id: 3, time: '09:32', text: 'Prediction complete.', icon: BrainCircuit, color: 'text-purple-400' },
-  { id: 4, time: '09:33', text: 'Signal optimized.', icon: Zap, color: 'text-emerald-400' },
-  { id: 5, time: '09:34', text: 'Traffic flow improved.', icon: ArrowDown, color: 'text-blue-400' },
-  { id: 6, time: '09:35', text: 'CO₂ emissions reduced.', icon: Leaf, color: 'text-emerald-400' },
+// Map an event name onto an icon by keyword; order matters.
+const ICON_RULES = [
+  [/detect|camera|vision/i, Video, 'text-amber-400'],
+  [/queue|observ|understand/i, Activity, 'text-cyan-400'],
+  [/predict|forecast/i, BrainCircuit, 'text-purple-400'],
+  [/optimi|signal|green/i, Zap, 'text-emerald-400'],
+  [/co2|emission|fuel/i, Leaf, 'text-emerald-400'],
 ]
 
-export function MissionTimeline({ className }) {
-  const [activeEvents, setActiveEvents] = useState(STORY_EVENTS.slice(0, 2))
+function decorate(name) {
+  for (const [re, icon, color] of ICON_RULES) {
+    if (re.test(name)) return { icon, color }
+  }
+  return { icon: ArrowDown, color: 'text-blue-400' }
+}
 
-  // Synthetic noise to progressively show the story over time for the demo
-  useEffect(() => {
-    let index = 2
-    const timer = setInterval(() => {
-      if (index < STORY_EVENTS.length) {
-        setActiveEvents(prev => [...prev, STORY_EVENTS[index]])
-        index++
-      } else {
-        // Reset loop for demo purposes, or keep it static.
-        // We'll just stop after the story is told to prevent chaos.
-        clearInterval(timer)
-      }
-    }, 6000)
-    return () => clearInterval(timer)
-  }, [])
+function shortTime(ts) {
+  if (!ts) return '--:--'
+  const raw = String(ts)
+  // Engine emits a bare "HH:MM"
+  if (/^\d{2}:\d{2}$/.test(raw)) return raw
+  // ISO-8601 -> take the clock portion
+  const iso = raw.match(/\d{2}:\d{2}/)
+  if (iso) return iso[0]
+  const d = new Date(raw)
+  return Number.isNaN(d.getTime())
+    ? '--:--'
+    : d.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' })
+}
+
+export function MissionTimeline({ className }) {
+  const { data } = useMission()
+
+  const activeEvents = (data?.active_mission?.timeline || []).map((ev, i) => ({
+    id: `${ev.timestamp}-${i}`,
+    time: shortTime(ev.timestamp),
+    text: ev.event_name,
+    ...decorate(ev.event_name || ''),
+  }))
 
   return (
     <div className={cn('w-full h-[72px] bg-bg-elevated/80 backdrop-blur-md border border-border-default/50 rounded flex items-center px-6 relative overflow-hidden', className)}>
@@ -50,6 +62,11 @@ export function MissionTimeline({ className }) {
         <div className="absolute left-0 right-0 top-1/2 h-px bg-white/[0.04] -translate-y-1/2 z-0" />
         
         <div className="flex items-center gap-8 z-10 w-full overflow-x-auto scroll-hidden px-4">
+          {activeEvents.length === 0 && (
+            <span className="text-[11px] font-mono text-text-tertiary">
+              No mission events yet — engine is building the first City Mission.
+            </span>
+          )}
           <AnimatePresence>
             {activeEvents.map((event, idx) => (
               <motion.div

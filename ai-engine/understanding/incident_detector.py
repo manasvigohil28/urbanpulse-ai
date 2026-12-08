@@ -57,6 +57,7 @@ class IncidentDetector:
 
     def __init__(self, intersection_config: IntersectionConfig):
         self._dominant_dir = intersection_config.dominant_direction
+        self._traffic_dir = intersection_config.traffic_direction
 
         # track_id → deque of (vx, vy) history
         self._velocity_history: Dict[int, deque] = defaultdict(
@@ -161,11 +162,23 @@ class IncidentDetector:
 
     def _rule_wrong_direction(self, tracked_objects: List[TrackedObject]) -> bool:
         """
-        Rule v1: vehicle moving opposite to dominant direction for N frames.
-        Dominant direction "north-south" → expected vy > 0 (downward in frame).
+        Rule v1: vehicle moving opposite to the legal flow for N frames.
+
+        Only meaningful on a unidirectional road. On a bidirectional road both
+        headings are legal, so roughly half of all vehicles move "against" any
+        single reference axis and the rule fires on every frame — so skip it.
+
+        Axis comes from dominant_direction:
+          "north-south" → illegal motion is upward in frame   (vy < 0)
+          "east-west"   → illegal motion is leftward in frame (vx < 0)
 
         REPLACEMENT POINT: use optical flow map + road graph to determine legal directions.
         """
+        if self._traffic_dir != "unidirectional":
+            return False
+
+        east_west = "east" in (self._dominant_dir or "").lower()
+
         for obj in tracked_objects:
             history = list(self._velocity_history.get(obj.track_id, []))
             if len(history) < self.WRONG_DIR_FRAMES_MIN:
@@ -176,7 +189,7 @@ class IncidentDetector:
             consistent_wrong = sum(
                 1 for vx, vy in recent
                 if math.sqrt(vx ** 2 + vy ** 2) > self.WRONG_DIR_SPEED_PX
-                and vy < -self.WRONG_DIR_SPEED_PX   # moving upward in frame
+                and (vx if east_west else vy) < -self.WRONG_DIR_SPEED_PX
             )
             if consistent_wrong >= self.WRONG_DIR_FRAMES_MIN * 0.7:
                 return True

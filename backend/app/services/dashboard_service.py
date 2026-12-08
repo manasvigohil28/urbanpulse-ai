@@ -40,14 +40,29 @@ class DashboardService:
         m = active_mission
         mission_status = m.metadata.priority_level
 
+        brief = m.mission_brief or ""
+        # "**Primary Cause**: <text>" is the one line worth showing as a title
+        headline = next(
+            (ln.split(":", 1)[1].strip()
+             for ln in brief.splitlines()
+             if "Primary Cause" in ln and ":" in ln),
+            "AI mission active",
+        )
+        # Strip markdown so the description reads cleanly in a plain-text UI
+        body = "\n".join(
+            ln.replace("**", "").replace("### ", "").strip()
+            for ln in brief.splitlines() if ln.strip()
+        )
+
         alerts = [
             Alert(
                 id=m.metadata.mission_id,
                 severity="critical" if m.metadata.priority_level == "CRITICAL" else "medium",
                 type="congestion",
-                title=f"AI Mission: {m.mission_brief}",
-                description=m.mission_brief,
-                location=best_context.camera_id,
+                title=headline,
+                description=body,
+                location=(m.execution_plan[0].target_intersection
+                          if m.execution_plan else "City-wide"),
                 zone="AI Controlled Zone",
                 timestamp=m.metadata.generated_at,
                 confidence=95,
@@ -58,9 +73,9 @@ class DashboardService:
                     confidence=0.95,
                     reasoning=[r.logic for r in m.reasoning_tree] if hasattr(m, "reasoning_tree") else [],
                     expected_impact=ExpectedImpact(
-                        delay_reduction=f"-{m.expected_impact.delay_reduction_pct}%" if hasattr(m, "expected_impact") else "-10%",
-                        co2_saved=f"-{m.expected_impact.co2_reduction_pct}%" if hasattr(m, "expected_impact") else "-5%",
-                        vehicles_affected=100
+                        delay_reduction=f"-{m.expected_impact.delay_reduction_percent:.0f}%",
+                        co2_saved=f"-{m.expected_impact.co2_reduction_percent:.0f}%",
+                        vehicles_affected=city_state.total_vehicles,
                     )
                 )
             )
@@ -78,19 +93,30 @@ class DashboardService:
                 confidence=90
             ))
 
+        score = round(city_state.city_health_score)
+        if score >= 80:
+            label, color = "GOOD", "emerald"
+        elif score >= 60:
+            label, color = "FAIR", "amber"
+        elif score >= 40:
+            label, color = "STRAINED", "orange"
+        else:
+            label, color = "CRITICAL", "red"
+
         return DashboardState(
-            city_health=CityHealth(score=85, label="GOOD", trend="stable", color="emerald"),
+            city_health=CityHealth(score=score, label=label, trend="live", color=color),
             system_status=SystemStatus(
                 intersections={"total": engine.state.camera_count, "active": engine.state.camera_count, "offline": 0},
                 cameras={"total": engine.state.camera_count, "online": engine.state.camera_count, "offline": 0},
                 signals={"total": engine.state.camera_count, "aiControlled": engine.state.camera_count, "manual": 0},
-                ai_confidence=95.0,
+                ai_confidence=round(getattr(m.metadata, "confidence", 0.9) * 100, 1)
+                if isinstance(getattr(m.metadata, "confidence", 0.9), float) else 90.0,
                 data_freshness="live",
                 shift="AI Runtime",
                 operator="UrbanPulse AI Engine",
                 city="Smart City"
             ),
-            kpis=self._get_dynamic_kpis(engine.metrics),
+            kpis=self._get_dynamic_kpis(engine.metrics, city_state),
             alerts=alerts,
             recent_events=[],
             signal_recommendations=recs,
@@ -98,8 +124,31 @@ class DashboardService:
             mission_status=mission_status
         )
 
-    def _get_dynamic_kpis(self, metrics) -> list[KPIMetric]:
-        return [
+    def _get_dynamic_kpis(self, metrics, city_state=None) -> list[KPIMetric]:
+        kpis = []
+        if city_state is not None:
+            kpis += [
+                KPIMetric(
+                    id="vehicles", label="Vehicles Tracked",
+                    value=str(city_state.total_vehicles), unit="", delta=0,
+                    delta_label="live", trend="stable", positive=True,
+                    color="cyan", sparkline=[],
+                ),
+                KPIMetric(
+                    id="avg-speed", label="Avg City Speed",
+                    value=f"{city_state.average_city_speed_kmh:.1f}", unit="km/h", delta=0,
+                    delta_label="live", trend="stable", positive=True,
+                    color="emerald", sparkline=[],
+                ),
+                KPIMetric(
+                    id="critical", label="Critical Junctions",
+                    value=str(len(city_state.critical_intersections)), unit="", delta=0,
+                    delta_label="live", trend="stable",
+                    positive=len(city_state.critical_intersections) == 0,
+                    color="amber", sparkline=[],
+                ),
+            ]
+        return kpis + [
             KPIMetric(
                 id="ai-latency", label="AI Pipeline Latency",
                 value=f"{metrics.average_latency:.1f}", unit="ms", delta=0, delta_label="live",

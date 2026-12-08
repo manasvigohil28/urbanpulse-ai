@@ -1,8 +1,10 @@
 intersections:
 
   - name: "SG Highway Junction"
+    lat: 23.0469
+    lng: 72.5316
     source_type: "file"
-    source_path: "datasets/videos/sg_highway.mp4"
+    source_path: "datasets/videos/vehicles-2.mp4"
 
     # Camera / geometry
     lane_count: 4
@@ -20,8 +22,10 @@ intersections:
     signal_cycle_s: 90
 
   - name: "Iskcon Crossroad"
+    lat: 23.0225
+    lng: 72.5070
     source_type: "file"
-    source_path: "datasets/videos/iskcon.mp4"
+    source_path: "datasets/videos/vehicles-2.mp4"
 
     lane_count: 3
     stop_line_y: 350
@@ -37,8 +41,10 @@ intersections:
     signal_cycle_s: 75
 
   - name: "Nehru Bridge"
+    lat: 23.0225
+    lng: 72.5775
     source_type: "file"
-    source_path: "datasets/videos/nehru_bridge.mp4"
+    source_path: "datasets/videos/vehicles.mp4"
 
     lane_count: 2
     stop_line_y: 300
@@ -54,8 +60,10 @@ intersections:
     signal_cycle_s: 60
 
   - name: "Helmet Circle"
-    source_type: "webcam"
-    source_path: "0"
+    lat: 23.0575
+    lng: 72.5420
+    source_type: "file"
+    source_path: "datasets/videos/vehicles.mp4"
 
     lane_count: 4
     stop_line_y: 360

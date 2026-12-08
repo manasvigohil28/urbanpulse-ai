@@ -25,10 +25,16 @@ class MissionBriefGenerator:
 {recs}
 
 **Expected Results**:
-- Delay: -{signals.summary.expected_city_delay_reduction}%
-- CO2: -{signals.summary.expected_city_co2_reduction}%
+- Delay: -{signals.summary.expected_city_delay_reduction:.1f}%
+- CO2: -{signals.summary.expected_city_co2_reduction:.1f}%
 """
         return brief
+
+    def summary_line(self, signals: OptimizedCitySignals, emergency: EmergencyCorridor) -> str:
+        """One-line headline for alert titles and feeds — no markdown."""
+        if emergency.active:
+            return f"Priority corridor for {emergency.vehicle_type}"
+        return f"Congestion predicted at {signals.summary.highest_priority_intersection}"
 
 
 class TimelineGenerator:

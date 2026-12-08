@@ -30,7 +30,7 @@ export const AIProvider = ({ children }) => {
     isOffline,
     lastUpdate,
     // Extracting some convenient top-level metrics
-    isAiRunning: healthData?.backend === 'running',
+    isAiRunning: healthData?.ai_engine === 'RUNNING',
     aiVersion: healthData?.version || 'Unknown',
   };
 

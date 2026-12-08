@@ -147,12 +147,24 @@ class CameraManager:
         with open(path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
+        # ai-engine/ root — relative source_path values are resolved against it
+        engine_root = path.resolve().parent.parent
+
+        def _resolve(src: str, src_type: str) -> str:
+            if src_type != "file" or not src:
+                return src
+            p = Path(src)
+            return str(p if p.is_absolute() else (engine_root / p))
+
         intersection_configs = []
         for item in data.get("intersections", []):
             cfg = IntersectionConfig(
                 name             = item["name"],
+                lat              = item.get("lat", 23.0225),
+                lng              = item.get("lng", 72.5714),
                 source_type      = item.get("source_type", "file"),
-                source_path      = item.get("source_path", ""),
+                source_path      = _resolve(item.get("source_path", ""),
+                                            item.get("source_type", "file")),
                 lane_count       = item.get("lane_count", 3),
                 stop_line_y      = item.get("stop_line_y", 360),
                 pixel_to_meter   = item.get("pixel_to_meter", 0.05),

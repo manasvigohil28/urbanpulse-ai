@@ -30,6 +30,11 @@ class VisionConfig:
     confidence_threshold: float = 0.35
     iou_threshold: float = 0.45
 
+    # YOLO inference resolution. 640 is the ultralytics default and misses
+    # small/distant vehicles in wide junction shots; 1280 roughly doubles
+    # recall on 1080p footage at ~3x the CPU cost.
+    imgsz: int = 640
+
     # COCO class IDs for vehicles
     # 2=car  3=motorcycle  5=bus  7=truck
     vehicle_classes: List[int] = field(default_factory=lambda: [2, 3, 5, 7])
@@ -67,6 +72,10 @@ class IntersectionConfig:
     # ── Camera / Video Source ─────────────────────────────────────────────────
     source_type: str        # "file" | "webcam" | "rtsp"
     source_path: str        # file path, webcam index "0", or rtsp URL
+
+    # ── Geo position (approximate, for the Digital Twin map) ─────────────────
+    lat: float = 23.0225
+    lng: float = 72.5714
 
     # ── Geometry ──────────────────────────────────────────────────────────────
     lane_count: int = 3

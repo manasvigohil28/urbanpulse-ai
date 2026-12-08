@@ -90,6 +90,7 @@ class Detector(BaseDetector):
             conf=self._config.confidence_threshold,
             iou=self._config.iou_threshold,
             classes=self._config.vehicle_classes,
+            imgsz=self._config.imgsz,
             verbose=False,
         )
 

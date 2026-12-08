@@ -24,3 +24,6 @@ __pycache__/
 
 # Traffic footage (large binaries)
 ai-engine/datasets/videos/
+
+# Rendered demo videos (large; keep a short GIF in docs/ instead)
+ai-engine/outputs/*.mp4

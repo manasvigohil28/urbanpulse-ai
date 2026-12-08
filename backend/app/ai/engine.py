@@ -101,7 +101,7 @@ class AIEngineManager:
         logger.info("3. Instantiate AI Engines")
         engine_configs = self.camera_manager._engine_manager.configs
         for cam_id, cfg in engine_configs.items():
-            self.obs_engines[cam_id] = ObservationEngine(intersection_config=cfg, window_size=30)
+            self.obs_engines[cam_id] = ObservationEngine(intersection_config=cfg, window_size=10)
             
         self.aggregator = CityStateAggregator(list(engine_configs.values()))
         self.pred_engine = PredictionEngine()

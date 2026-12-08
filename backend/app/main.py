@@ -151,16 +151,41 @@ def health_check():
     Returns enriched health map including engine status and uptime.
     """
     from app.api.system import _format_uptime
+    from app.ai import get_engine
+
+    engine = get_engine()
+    state = engine.state
+    metrics = engine.metrics
+    runtime = engine.health.status.value if getattr(engine, "health", None) else "unknown"
+
     return {
         "status":     "healthy",
         "service":    settings.APP_NAME,
         "version":    settings.APP_VERSION,
         "frontend":   "connected",
         "backend":    "running",
-        "ai_engine":  "placeholder",
+        "ai_engine":  runtime,
         "database":   "disabled",
         "uptime":     _format_uptime(settings.STARTUP_TIME),
         "checked_at": datetime.now(timezone.utc).isoformat(),
+        # Live runtime telemetry — consumed by the Health and Runtime pages
+        "pipeline": {
+            "cycle_id":        state.cycle_id,
+            "cameras":         state.camera_count,
+            "latency_ms":      round(state.pipeline_latency, 1),
+            "fps":             round(metrics.fps, 2),
+            "avg_latency_ms":  round(metrics.average_latency, 1),
+            "total_frames":    metrics.total_frames,
+            "pipeline_version": state.pipeline_version,
+            "schema_version":  state.schema_version,
+        },
+        "engines": {
+            "vision":       "ready" if state.latest_detections else "warming",
+            "understanding": "ready" if state.latest_observations else "warming",
+            "prediction":   "ready" if state.latest_prediction else "warming",
+            "optimization": "ready" if state.latest_optimization else "warming",
+            "decision":     "ready" if state.latest_mission else "warming",
+        },
     }
 
 

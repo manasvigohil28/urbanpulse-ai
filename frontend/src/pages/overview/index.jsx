@@ -7,7 +7,6 @@ import { OperationalPanel } from '@components/dashboard/OperationalPanel'
 import { KPICard } from '@components/dashboard/KPICard'
 import useInterval from '@hooks/useInterval'
 import { useState } from 'react'
-import { KPI_METRICS } from '@data/dashboard'
 
 // =============================================
 // DASHBOARD PAGE — Mission Control
@@ -22,38 +21,51 @@ function LiveTelemetry() {
     return <div className="text-slate-500 text-sm animate-pulse">Connecting to Engine...</div>;
   }
 
-  const kpis = data?.kpis || {};
+  // The dashboard endpoint returns kpis as a list of KPIMetric objects.
+  const kpis = data?.kpis || [];
+  const ICONS = { vehicles: Car, 'avg-speed': Activity, critical: Clock, 'ai-latency': Clock, 'ai-fps': Activity };
+  const COLORS = { vehicles: 'cyan', 'avg-speed': 'emerald', critical: 'amber', 'ai-latency': 'purple', 'ai-fps': 'cyan' };
+
+  if (kpis.length === 0) {
+    return <div className="text-slate-500 text-sm">Engine warming up — no telemetry yet.</div>;
+  }
 
   return (
     <div className="flex flex-col gap-2">
-      <KPICard
-        title="Live Traffic"
-        value={kpis.vehicles_detected || '--'}
-        unit=" veh"
-        trend={2.4}
-        trendLabel="vs avg"
-        icon={Car}
-        color="cyan"
-      />
-      <KPICard
-        title="System Delay"
-        value={kpis.system_delay?.toFixed(1) || '--'}
-        unit=" min"
-        trend={-kpis.delay_reduction?.toFixed(1) || 0}
-        trendLabel="improved"
-        icon={Clock}
-        color="purple"
-      />
-      <KPICard
-        title="Emissions"
-        value={kpis.co2_emissions?.toFixed(1) || '--'}
-        unit=" kg"
-        trend={-4.2}
-        trendLabel="reduced"
-        icon={Leaf}
-        color="emerald"
-      />
+      {kpis.map((k) => (
+        <KPICard
+          key={k.id}
+          title={k.label}
+          value={k.value}
+          unit={k.unit ? ` ${k.unit}` : ''}
+          trend={k.delta || 0}
+          trendLabel={k.delta_label || 'live'}
+          icon={ICONS[k.id] || Activity}
+          color={COLORS[k.id] || 'cyan'}
+        />
+      ))}
     </div>
+  )
+}
+
+function PriorityAction() {
+  const { data } = useDashboard();
+  const rec = (data?.signal_recommendations || [])[0];
+  const impact = (data?.alerts || [])[0]?.decision_trace?.expected_impact;
+
+  const pct = (v) => (typeof v === 'string' ? parseFloat(v.replace('%', '')) || 0 : v || 0);
+
+  return (
+    <OperationalPanel
+      title="PRIORITY ACTION"
+      actionName={rec?.action || 'Awaiting AI recommendation'}
+      actionValue={rec ? rec.intersection : '—'}
+      impacts={[
+        { label: 'Wait Time', value: pct(impact?.delay_reduction), unit: '%' },
+        { label: 'CO₂', value: pct(impact?.co2_saved), unit: '%' },
+        { label: 'Vehicles', value: impact?.vehicles_affected || 0, unit: '' },
+      ]}
+    />
   )
 }
 
@@ -80,16 +92,7 @@ export default function OverviewPage() {
             <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse-slow shadow-glow-cyan" />
             <h2 className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest">AI Directives</h2>
           </div>
-          <OperationalPanel 
-            title="PRIORITY ACTION"
-            actionName="Increase North Green Phase"
-            actionValue="+18 sec"
-            impacts={[
-              { label: "Wait Time", value: -22, unit: "%" },
-              { label: "CO₂", value: -14, unit: "%" },
-              { label: "Queue", value: -31, unit: "%" }
-            ]}
-          />
+          <PriorityAction />
         </div>
 
         {/* CENTER COLUMN: The Heart (Map) */}

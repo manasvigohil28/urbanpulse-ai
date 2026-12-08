@@ -125,6 +125,12 @@ class VisionPipeline:
             frame_height=h,
         )
 
+    @property
+    def source(self) -> VideoSource:
+        """The underlying VideoSource — lets callers read a frame themselves
+        and pass it to process_frame(), e.g. to annotate it afterwards."""
+        return self._source
+
     def process_frame(self, frame: np.ndarray) -> Optional[DetectionResult]:
         """
         Process an externally provided frame (skips VideoSource).

@@ -142,3 +142,11 @@ body {
 }
 .recharts-cartesian-axis-tick-value { fill: var(--text-tertiary) !important; }
 .recharts-legend-item-text          { color: var(--text-secondary) !important; }
+
+/* ── Dark basemap without a paid tile provider ───────────────────────────────
+   OpenStreetMap ships light tiles only. Inverting and rotating the hue gives a
+   dark basemap that matches the control-room theme. Applied to the tile pane
+   alone so vector markers, routes and labels keep their real colours. */
+.map-tiles-dark {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6);
+}

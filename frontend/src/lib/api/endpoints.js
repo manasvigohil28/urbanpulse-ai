@@ -18,6 +18,10 @@ export const optimizeApi = {
   getOptimizeData: () => apiClient.get('/optimize'),
 };
 
+export const missionStateApi = {
+  getAll: () => apiClient.get('/mission-state'),
+};
+
 export const simulateApi = {
   getSimulateData: () => apiClient.get('/simulate'),
 };
@@ -28,12 +32,14 @@ export const measureApi = {
 
 export const reportsApi = {
   getReportsData: () => apiClient.get('/reports'),
-  generateReport: (type) => apiClient.post('/reports/generate', { report_type: type }),
+  // Backend route is POST /reports/{report_type}
+  generateReport: (type) => apiClient.post(`/reports/${type}`),
 };
 
 export const copilotApi = {
-  getHistory: () => apiClient.get('/copilot/history'),
-  sendMessage: (message) => apiClient.post('/copilot/chat', { message, context_id: '' }),
+  // Backend exposes GET/POST on /copilot (no /history or /chat sub-paths)
+  getHistory: () => apiClient.get('/copilot'),
+  sendMessage: (message) => apiClient.post('/copilot', { message, context_id: '' }),
 };
 
 export const systemApi = {

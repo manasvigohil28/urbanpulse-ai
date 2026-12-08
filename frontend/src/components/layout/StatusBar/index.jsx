@@ -37,19 +37,22 @@ export const StatusBar = () => {
           <>
             <div className="flex items-center space-x-1">
               <Activity size={14} className="text-slate-500" />
-              <span>FPS: {systemHealth?.fps || '--'}</span>
+              <span>FPS: {systemHealth?.pipeline?.fps?.toFixed(2) ?? '--'}</span>
             </div>
             <div className="flex items-center space-x-1">
               <Clock size={14} className="text-slate-500" />
-              <span>Latency: {systemHealth?.average_latency ? `${systemHealth.average_latency}ms` : '--'}</span>
+              <span>Latency: {systemHealth?.pipeline?.avg_latency_ms != null ? `${systemHealth.pipeline.avg_latency_ms}ms` : '--'}</span>
             </div>
             <div className="flex items-center space-x-1">
               <Camera size={14} className="text-slate-500" />
-              <span>Cams: {systemHealth?.active_cameras || 0}</span>
+              <span>Cams: {systemHealth?.pipeline?.cameras ?? 0}</span>
             </div>
             <div className="flex items-center space-x-1">
               <Server size={14} className="text-slate-500" />
-              <span>Pipeline: {systemHealth?.pipeline_status || 'Unknown'}</span>
+              <span>Pipeline: {systemHealth?.ai_engine || 'Unknown'}</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <span>Cycle: {systemHealth?.pipeline?.cycle_id ?? 0}</span>
             </div>
           </>
         )}

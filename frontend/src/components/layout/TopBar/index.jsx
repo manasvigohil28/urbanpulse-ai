@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import { Bell, CloudSun, Activity, Cpu } from 'lucide-react'
 import { cn } from '@utils'
 import { useApp } from '@context/AppContext'
+import { useDashboard } from '../../../hooks/useDashboard'
+import { useAIContext } from '../../../providers/AIProvider'
 
 // =============================================
 // TOP BAR — Mission Status Header
@@ -53,6 +55,25 @@ export default function TopBar() {
     unreadCount,
   } = useApp()
 
+  const { data: dash } = useDashboard()
+  const { systemHealth } = useAIContext()
+
+  const health = dash?.city_health?.score ?? null
+  const healthClass =
+    health == null ? 'text-text-secondary'
+      : health >= 80 ? 'text-emerald-400'
+      : health >= 60 ? 'text-amber-400'
+      : 'text-red-400'
+
+  // Derive a traffic word from the worst live LOS the engine reports
+  const losSeen = (dash?.signal_recommendations || []).length
+  const critical = dash?.kpis?.find((k) => k.id === 'critical')?.value
+  const trafficLabel =
+    critical == null ? 'UNKNOWN'
+      : Number(critical) > 0 ? 'CONGESTED'
+      : losSeen > 0 ? 'MODERATE'
+      : 'FREE FLOW'
+
   return (
     <header className="flex-shrink-0 h-[60px] flex items-center justify-between px-2 border-b border-border-default bg-bg-base/80 backdrop-blur-md z-40 relative">
       {/* Subtle bottom inner light */}
@@ -66,7 +87,7 @@ export default function TopBar() {
             MISSION STATUS
           </div>
           <div className="text-[13px] font-medium text-text-primary tracking-wide">
-            Morning Rush Monitoring
+            {dash?.mission_status ? `${dash.mission_status} — City Operations` : 'Awaiting AI engine'}
           </div>
         </div>
       </div>
@@ -76,31 +97,31 @@ export default function TopBar() {
         <MetricGroup 
           icon={Activity} 
           label="City Health" 
-          value="94%" 
-          valueClass="text-emerald-400" 
-          iconClass="text-emerald-400"
+          value={health != null ? `${health}%` : '--'} 
+          valueClass={healthClass}
+          iconClass={healthClass}
           glowClass="bg-emerald-400/30"
         />
         <MetricGroup 
           icon={Cpu} 
           label="AI Core" 
-          value="ONLINE" 
-          valueClass="text-purple-400" 
+          value={systemHealth?.ai_engine || 'OFFLINE'} 
+          valueClass={systemHealth?.ai_engine === 'RUNNING' ? 'text-purple-400' : 'text-amber-400'}
           iconClass="text-purple-400"
           glowClass="bg-purple-400/30"
         />
         <MetricGroup 
           icon={Activity} 
           label="Traffic" 
-          value="MODERATE" 
+          value={trafficLabel} 
           valueClass="text-amber-400" 
           iconClass="text-amber-400"
           glowClass="bg-amber-400/30"
         />
         <MetricGroup 
           icon={CloudSun} 
-          label="Weather" 
-          value="CLEAR" 
+          label="Cameras" 
+          value={`${systemHealth?.pipeline?.cameras ?? 0} LIVE`} 
           valueClass="text-text-secondary" 
           iconClass="text-text-secondary"
           glowClass="bg-white/10"

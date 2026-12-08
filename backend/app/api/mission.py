@@ -17,6 +17,7 @@ from app.core.logging import get_logger
 from app.services.copilot_service import copilot_engine
 from app.services.dashboard_service import dashboard_service
 from app.services.observe_service import observation_engine
+from app.services.optimize_service import optimization_engine
 from app.services.predict_service import prediction_engine
 from app.services.report_service import report_engine
 from app.services.simulation_service import simulation_engine
@@ -52,48 +53,67 @@ def get_mission_state():
     entire state from this one response. Individual endpoints remain
     for targeted refreshes.
     """
-    try:
-        logger.info("REQUEST /mission-state - aggregating all engines")
+    logger.info("REQUEST /mission-state - aggregating all engines")
 
-        # Collect from all engines
-        dashboard   = dashboard_service.get_dashboard_state()
-        observe     = observation_engine.get_observe_data()
-        predict     = prediction_engine.get_predict_data()
-        sustainability = sustainability_engine.get_measure_data()
-        copilot_data = copilot_engine.get_history()
+    from app.ai import get_engine
+    engine = get_engine()
 
-        from app.ai import get_engine
-        engine = get_engine()
-        
+    degraded: list[str] = []
+
+    def section(label, producer, dump=True):
+        """
+        Run one engine and never let its failure blank the whole payload.
+        A broken engine yields null for its section and is named in
+        `degraded`, so the operator can see exactly what is down.
+        """
+        try:
+            value = producer()
+            if value is None:
+                return None
+            return value.model_dump() if dump else value
+        except Exception as exc:                       # noqa: BLE001
+            logger.error(f"/mission-state: {label} failed - {exc}")
+            degraded.append(label)
+            return None
+
+    def active_mission():
         m = engine.state.latest_mission
-        # We need the highest priority mission or the first active mission
-        active_mission = None
-        if m and hasattr(m, "active_missions") and m.active_missions:
-            # pick the first one or highest priority
-            first_key = list(m.active_missions.keys())[0]
-            best_m = m.active_missions[first_key]
-            active_mission = best_m.model_dump()
-        elif m and hasattr(m, "metadata"):
-             active_mission = m.model_dump()
+        chosen = None
+        if m is not None and getattr(m, "active_missions", None):
+            chosen = next(iter(m.active_missions.values()))
+        elif m is not None and hasattr(m, "metadata"):
+            chosen = m
+        if chosen is None:
+            return None
+        # CityMission is a dataclass, not a pydantic model
+        if hasattr(chosen, "to_dict"):
+            return chosen.to_dict()
+        if hasattr(chosen, "model_dump"):
+            return chosen.model_dump()
+        return None
 
-        mission_state = {
-            "cycle_metadata": engine.state.get_cycle_metadata(),
-            "dashboard":      dashboard.model_dump(),
-            "observe":        observe.model_dump(),
-            "predict":        predict.model_dump(),
-            "sustainability": sustainability.model_dump(),
-            "mission_brief":  copilot_data.mission_brief.model_dump(),
-            "mission_status": dashboard.mission_status,
-            "city":           "Ahmedabad",
-            "active_mission": active_mission,
-        }
+    dashboard = section("dashboard", dashboard_service.get_dashboard_state)
 
-        logger.info("-> mission-state assembled - all engines OK")
-        return success_response(mission_state, "Mission state loaded - all engines nominal")
+    mission_state = {
+        "cycle_metadata": engine.state.get_cycle_metadata(),
+        "dashboard":      dashboard,
+        "observe":        section("observe", observation_engine.get_observe_data),
+        "predict":        section("predict", prediction_engine.get_predict_data),
+        "optimize":       section("optimize", optimization_engine.get_optimize_data),
+        "sustainability": section("sustainability", sustainability_engine.get_measure_data),
+        "mission_brief":  section("copilot", lambda: copilot_engine.get_history().mission_brief),
+        "mission_status": (dashboard or {}).get("mission_status", "NOMINAL"),
+        "city":           "Ahmedabad",
+        "active_mission": section("mission", active_mission, dump=False),
+        "degraded":       degraded,
+    }
 
-    except Exception as exc:
-        logger.error(f"Mission state aggregation error: {exc}")
-        return JSONResponse(
-            status_code=500,
-            content=error_response(500, "Mission State Error", str(exc)),
+    if degraded:
+        logger.warning(f"-> mission-state assembled with degraded engines: {degraded}")
+        return success_response(
+            mission_state,
+            f"Mission state loaded - degraded: {', '.join(degraded)}",
         )
+
+    logger.info("-> mission-state assembled - all engines OK")
+    return success_response(mission_state, "Mission state loaded - all engines nominal")

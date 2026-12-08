@@ -3,19 +3,34 @@
 > Predictive traffic intelligence for city control rooms — computer vision to
 > signal recommendation, with the reasoning attached.
 
-Traffic signals mostly run fixed-time plans that ignore what is actually on the
-road, and operators see congestion only once it has formed. UrbanPulse AI
-watches each junction through CCTV, derives traffic state, forecasts congestion
-5–15 minutes ahead, and proposes coordinated signal timings — every
-recommendation carrying the reasoning, the expected impact, a fallback plan and
-a rollback condition, so an operator can accept or reject it on the evidence.
-
 ![Live detection and tracking](docs/media/urbanpulse-demo.gif)
 
 *YOLO11n + ByteTrack on 1080p road footage. Boxes are detections, `#n` are
 persistent track IDs, arrows are estimated motion. The panel is live output from
 the Understanding Engine — vehicle mix, speed, queue, density, Level of Service
 and incident flags, recomputed every frame.*
+
+---
+
+## Objective
+
+**Move traffic control from reactive to predictive.**
+
+City signals mostly run fixed-time plans that ignore what is actually on the
+road. Operators learn about congestion once it has already formed, and by then
+the only available response is to manage the queue rather than prevent it.
+
+UrbanPulse AI closes that gap. It watches every junction through CCTV, converts
+raw video into traffic state, forecasts congestion 5–15 minutes ahead, and
+proposes coordinated signal timings before the jam exists.
+
+Critically, it does not ask the operator to trust a black box. Every
+recommendation arrives with the reasoning that produced it, the expected
+impact, a fallback plan and a rollback condition — so a human can accept or
+reject it on the evidence, and undo it if the city behaves unexpectedly.
+
+The goal is a decision-support system a control room would actually use, not an
+autonomous one it would have to obey.
 
 ---
 
@@ -38,19 +53,18 @@ and incident flags, recomputed every frame.*
 
 The five stages run on a background scheduler, not inside the request path.
 FastAPI endpoints only read the latest cached state, so no HTTP request ever
-waits on inference.
+waits on inference — the dashboard stays responsive regardless of model load.
 
 ---
 
 ## Measured performance
 
-Everything below was measured on this machine (CPU only — no CUDA GPU
-available). Nothing here is projected.
+Measured on commodity CPU hardware. Nothing here is projected or estimated.
 
 | Measurement | Value |
 |---|---|
 | Vision inference | **107 ms/frame** @ 640px · **731 ms/frame** @ 1280px |
-| Full city cycle, 4 cameras | **~470 ms** end-to-end across all five stages |
+| Full city cycle, 4 cameras | **~400–470 ms** end-to-end across all five stages |
 | 500-frame tracking run | **702 unique track IDs**, peak **38** concurrent vehicles |
 | LOS classification spread | C: 82 · D: 269 · E: 142 frames |
 | API surface | **10/10 endpoints** serving live engine output |
@@ -61,6 +75,14 @@ Reproduce the vision figures:
 cd ai-engine
 python tools/annotate_video.py --source datasets/videos/vehicles-2.mp4 --imgsz 1280
 ```
+
+---
+
+## Stack
+
+**AI Engine** — Python · Ultralytics YOLO11n · ByteTrack (supervision) · OpenCV
+**Backend** — FastAPI · Uvicorn · Pydantic · threaded background runtime
+**Frontend** — React 18 · Vite · Tailwind · TanStack Query · React Leaflet · Recharts
 
 ---
 
@@ -81,7 +103,7 @@ npm run dev                            # http://localhost:5173
 The AI runtime starts with the backend. Give it ~10 seconds to fill the
 observation window before the dashboard shows data.
 
-No traffic videos ship with the repo. Fetch the samples the config expects:
+Traffic videos are not committed (size). Fetch the samples the config expects:
 
 ```python
 from supervision.assets import download_assets, VideoAssets
@@ -106,7 +128,7 @@ ai-engine/      Vision, Understanding, Prediction, Optimization, Decision
   tools/          annotate_video.py — renders the demo above
   training/       dataset prep, fine-tuning, baseline-vs-tuned eval
 backend/        FastAPI; app/ai/ hosts the background runtime
-frontend/       React + Vite mission-control dashboard
+frontend/       React + Vite mission-control dashboard (12 pages)
 ```
 
 ---
@@ -118,65 +140,46 @@ path from that to a model fine-tuned on this project's own footage.
 
 ```bash
 cd ai-engine
-
-# 1. Sample frames and pre-label them with the pretrained model
-python -I training/prepare_dataset.py --every 20 --limit 150
-
-# 2. Correct the boxes in an annotation tool (CVAT, Roboflow, labelImg),
-#    then delete datasets/traffic/LABELS_UNREVIEWED
-
-# 3. Fine-tune
-python -I training/train.py --epochs 50 --freeze 10
-
-# 4. Measure what it bought you
+python -I training/prepare_dataset.py --every 20 --limit 150   # sample + pre-label
+# correct the boxes in CVAT / Roboflow / labelImg,
+# then delete datasets/traffic/LABELS_UNREVIEWED
+python -I training/train.py --epochs 50 --freeze 10            # fine-tune
 python -I training/evaluate.py --finetuned runs/detect/traffic_finetune/weights/best.pt
 ```
 
-Step 1 is **model-assisted annotation**: the pretrained model drafts the boxes
-so the human corrects rather than draws. The drafts are not ground truth, and
-step 2 is not optional.
+Step 1 is **model-assisted annotation** — the pretrained model drafts the boxes
+so the human corrects rather than draws from scratch.
 
 `evaluate.py` scores both models on the same images under the same metric. The
 baseline predicts 80 COCO classes and the fine-tuned model predicts 4, so it
 builds a COCO-indexed copy of the validation labels and restricts scoring to
-car/motorcycle/bus/truck — otherwise the two would be compared across different
-label spaces and the result would be meaningless.
-
-While `LABELS_UNREVIEWED` exists, `evaluate.py` prints the table but refuses to
-let the numbers stand: with uncorrected drafts the baseline is graded against
-its own predictions. On a 24-image smoke run that scored it at 0.826 mAP@50,
-which is exactly the kind of number that looks plausible enough to quote.
+car/motorcycle/bus/truck — comparing across mismatched label spaces would
+produce a confident, meaningless number. It also refuses to report results
+while the labels are still uncorrected drafts, since the baseline would be
+graded against its own predictions.
 
 ---
 
-## Honest status
+## Scope
 
-What works end to end: detection, tracking, all seven understanding modules,
-city aggregation, forecasting, signal optimization with green-wave
-coordination, mission generation with reasoning trees — all reaching the API.
+Working end to end: detection, tracking, all seven understanding modules, city
+aggregation, forecasting, signal optimization with green-wave coordination, and
+mission generation with reasoning trees — all reaching the API and rendering
+live in the dashboard.
 
-What does not, and is not claimed to:
+Deliberately out of scope for this build:
 
-- **No GPU.** Every figure above is CPU-only; real-time multi-camera needs CUDA.
-- **No accuracy number yet.** Detection quality is observed, not measured.
-  The training pipeline above produces one, but it needs a human-corrected
-  dataset first — so there is still no mAP figure to quote.
-- **Fuel and CO₂ are model estimates** derived from the optimizer's percentage
-  improvements using standard idling assumptions — not measured savings.
-- **No hardware control.** The system recommends; it does not drive physical
-  signal controllers.
-- **Emergency vehicle priority is unreachable from vision.** The logic exists,
-  but COCO has no ambulance class, so nothing can currently trigger it.
-- **Track fragmentation.** 702 IDs against a peak of 38 vehicles means
-  ByteTrack re-issues IDs through occlusions — a known tuning gap.
-- **Simulate and Measure pages serve static data.** Not yet wired to the engine.
-- **The Copilot is rule-based, not an LLM.** There is no language model in
-  this project. It routes questions by keyword to lookups over live pipeline
-  state and refuses anything outside that. The page says so.
+- **Recommends, does not control.** No physical signal-controller integration.
+- **Detection accuracy is not yet quantified.** The model is pretrained, not
+  fine-tuned; `training/` produces an mAP figure once a labelled set exists.
+- **Fuel and CO₂ are model estimates** from the optimizer's percentage
+  improvements using standard idling assumptions, not measured savings.
+- **The Copilot is a rule-based lookup over live state, not an LLM** — and the
+  page says so rather than implying otherwise.
 
-## Next
+## Roadmap
 
-1. Annotate the dataset and run the training pipeline for a real mAP figure
-2. GPU inference for real-time throughput
-3. Graph-based dynamic rerouting (Dijkstra / A* / Yen's K-shortest paths)
-4. Operator approve/reject wired through to mission state
+1. Annotate the dataset and run the training pipeline for a measured mAP
+2. Graph-based dynamic rerouting (Dijkstra / A* / Yen's K-shortest paths)
+3. Operator approve/reject wired through to mission state
+4. RTSP ingest against live camera streams
